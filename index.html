@@ -549,8 +549,6 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),std({color:'#6c8a
 for(let x=-190;x<290;x+=40) heightStrip(x,x+12,45.75,46.25,6,1,x2=>G(x2)-0.88,M.yellow,shared);
 heightStrip(-200,104,33,33.4,150,1,x=>G(x)-0.88,M.marking,shared);
 for(let i=0;i<9;i++) bbox(111+i*3,112.5+i*3,-10.2,-10.17,22,29,M.marking,shared,{cast:false});
-// street lamp
-bbox(106.3,106.7,-9.7,20,29.8,30.2,M.metal,shared);
 label(shared,'19TH AVE',50,-4,46,'street'); label(shared,'MARKET ST',125,-9,-10,'street');
 
 // ---- property line (approx.): white garden fence + red dash-dot ground line, toggleable
