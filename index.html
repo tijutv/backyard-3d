@@ -2,10 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Backyard 3D Options</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#cfe3f5;font-family:Segoe UI,Helvetica,Arial,sans-serif}
-  canvas{display:block}
+  canvas{display:block;touch-action:none}
+  #panelToggle{display:none;position:absolute;top:10px;left:10px;z-index:6;border:0;border-radius:8px;background:#2f5d3a;color:#fff;font-size:14px;padding:8px 12px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+  @media (max-width:700px){
+    #panelToggle{display:block}
+    #panel{top:52px;left:8px;right:8px;width:auto;max-height:calc(100dvh - 70px);overflow-y:auto;padding:10px 12px;font-size:13px}
+    #panel.collapsed{display:none}
+    #panel h1{font-size:14px}
+    #panel button{padding:7px 9px;font-size:12.5px}
+    #opts{flex-wrap:wrap} #opts button{flex:1 1 30%}
+    #legend,#help{display:none}
+    .lab{font-size:9.5px;padding:1px 4px}
+    .lev{font-size:10px}
+  }
   #panel{position:absolute;top:12px;left:12px;width:330px;background:rgba(255,255,255,.92);border-radius:10px;padding:12px 14px;box-shadow:0 4px 18px rgba(0,0,0,.18);font-size:13px;color:#222;z-index:5}
   #panel h1{font-size:15px;margin:0 0 8px}
   .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
@@ -32,6 +45,7 @@
 </head>
 <body>
 <div id="loading">Building 3D yard…</div>
+<button id="panelToggle">☰ Options</button>
 <div id="panel">
   <h1>Backyard Options</h1>
   <div class="row" id="opts">
@@ -95,7 +109,8 @@ function vnoise(x,y,z){const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z);
 
 // ---------- renderer / scene
 const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const IS_MOBILE=matchMedia('(max-width:700px), (pointer:coarse)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.5:2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1035,7 +1050,7 @@ const DESC=[
 // ---------- lighting / sky
 const hemi=new THREE.HemisphereLight('#d7e8ff','#6b5a45',0.55); scene.add(hemi);
 const sun=new THREE.DirectionalLight('#fff1dc',2.7); sun.position.set(185,118,8); sun.target.position.set(50,-4,8); scene.add(sun,sun.target);
-sun.castShadow=true; sun.shadow.mapSize.set(4096,4096); const sc=sun.shadow.camera; sc.left=-95;sc.right=95;sc.top=80;sc.bottom=-80;sc.near=10;sc.far=400; sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.04;
+sun.castShadow=true; sun.shadow.mapSize.set(IS_MOBILE?2048:4096,IS_MOBILE?2048:4096); const sc=sun.shadow.camera; sc.left=-95;sc.right=95;sc.top=80;sc.bottom=-80;sc.near=10;sc.far=400; sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.04;
 const skyUni={top:{value:new THREE.Color('#4f8fd8')},bottom:{value:new THREE.Color('#d6e6f3')}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1800,32,16),new THREE.ShaderMaterial({uniforms:skyUni,side:THREE.BackSide,depthWrite:false,fog:false,
   vertexShader:`varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -1074,10 +1089,15 @@ const VIEWS={
   plan:{p:[50,118,10.01],t:[50,-4,10]},
 };
 let goal=null;
-function setView(v,instant=false){const V=VIEWS[v];goal={p:new THREE.Vector3(...V.p),t:new THREE.Vector3(...V.t)};document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(instant){camera.position.copy(goal.p);controls.target.copy(goal.t);goal=null;}}
+function setView(v,instant=false){const V0=VIEWS[v];const asp=innerWidth/innerHeight;const V=(asp<1&&v!=='plan')?{p:V0.p.map((c,i)=>V0.t[i]+(c-V0.t[i])*Math.min(2.2,1/asp)),t:V0.t}:V0;goal={p:new THREE.Vector3(...V.p),t:new THREE.Vector3(...V.t)};document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(instant){camera.position.copy(goal.p);controls.target.copy(goal.t);goal=null;}}
 controls.addEventListener('start',()=>{goal=null;});
 document.querySelectorAll('#opts button').forEach(b=>b.onclick=()=>setOption(+b.dataset.o));
 document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+{const pn=document.getElementById('panel'),pt=document.getElementById('panelToggle');
+  const small=()=>matchMedia('(max-width:700px)').matches;
+  if(small()) pn.classList.add('collapsed');
+  pt.onclick=()=>{pn.classList.toggle('collapsed');pt.textContent=pn.classList.contains('collapsed')?'☰ Options':'✕ Close';};
+  document.querySelectorAll('#opts button,#views button').forEach(b=>b.addEventListener('click',()=>{if(small()){pn.classList.add('collapsed');pt.textContent='☰ Options';}}));}
 document.getElementById('chkLabels').onchange=e=>{labelsOn=e.target.checked;refreshLabels();};
 document.getElementById('chkDims').onchange=e=>{dimsOn=e.target.checked;refreshDims();};
 function setProp(on){propLine.visible=on;propLine.userData.label.visible=on&&labelsOn;document.getElementById('chkProp').checked=on;}
@@ -1086,11 +1106,13 @@ function setCorn(on){cornOn=on;cornGroups.forEach(g=>g.visible=on);document.getE
 document.getElementById('chkCorn').onchange=e=>setCorn(e.target.checked);
 document.getElementById('chkDusk').onchange=e=>setDusk(e.target.checked);
 addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='5')setOption(+e.key-1);});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);labelRenderer.setSize(innerWidth,innerHeight);});
+function fitFov(){camera.fov=innerWidth<innerHeight?80:50;}   // wider view in portrait (phones)
+addEventListener('resize',()=>{fitFov();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);labelRenderer.setSize(innerWidth,innerHeight);});
 
 // URL hash: #o=2&v=bottom&dusk&nolabels&noui
 const hp=new URLSearchParams(location.hash.slice(1));
-labelsOn=!hp.has('nolabels'); document.getElementById('chkLabels').checked=labelsOn;
+fitFov();camera.updateProjectionMatrix();
+labelsOn=!hp.has('nolabels')&&!(IS_MOBILE&&!hp.has('labels')); document.getElementById('chkLabels').checked=labelsOn;
 if(hp.has('nocorn'))setCorn(false);
 if(hp.has('noprop'))setProp(false);
 if(hp.has('dims')){dimsOn=true;document.getElementById('chkDims').checked=true;}
