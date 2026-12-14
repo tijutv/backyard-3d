@@ -542,7 +542,7 @@ heightStrip(104,109,-300,27,1,60,()=>-9.7,M.sidewalk,shared);
 vstrip(109,-300,109,32,60,()=>-9.7,()=>-10.2,M.concrete,shared);
 heightStrip(109,300,-300,32,10,30,()=>-10.2,M.asphalt,shared);
 const topRamp=(z,base)=>z<15?base:lerp(base,1.5,clamp((z-15)/5.5,0,1));   // ground rises to the 19th Ave sidewalk
-heightStrip(-300,0,-300,FRONT,30,30,(x,z)=>topRamp(z,0),M.grass,shared);
+heightStrip(-300,0,-300,FRONT,30,160,(x,z)=>topRamp(z,0),M.grass,shared);
 heightStrip(0,90,-300,-38,30,6,x=>lerp(0,-7.2,x/90),M.grass,shared);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),std({color:'#6c8a4d',roughness:1})); ground.rotation.x=-Math.PI/2; ground.position.y=-10.6; ground.receiveShadow=true; shared.add(ground);
 // road markings
@@ -604,7 +604,7 @@ sOcc.add(1,4.8,2.4,10.2);
 
 // 8' driveway between the top-level yard wall and the neighbour's yard; it continues past the end of the house
 
-heightStrip(DRV0,DRV1,-90,27,4,60,(x,z)=>z<FRONT?topRamp(z,0.08):stripFn(x,z)+0.08,M.concrete,shared);
+heightStrip(DRV0,DRV1,-90,27,4,60,(x,z)=>z<FRONT?topRamp(z,0)+0.08:stripFn(x,z)+0.08,M.concrete,shared);
 label(shared,"8' driveway",(DRV0+DRV1)/2,3,12);
 // neighbour's yard: big privacy trees (existing, per photos) set back from the driveway
 for(let z=-34;z<21;z+=3.3) hedgeBlock(sfb,-16,-12,z,z+3.5,topRamp(z,0),13+R(-0.8,1.2),'#3a6a2c');
@@ -875,8 +875,14 @@ function railFence(c,ax,az,bx,bz,y,H=3.6,gate=null){const P=c.G,L=Math.hypot(bx-
     for(let i=0;i<=n;i++){const [x,z]=at(lerp(t0,t1,i/n));bbox(x-0.08,x+0.08,y,y+H,z-0.08,z+0.08,M.black,P);}
     for(let k=0;k<9;k++){const yy=y+0.35+k*(H-0.45)/8;const [x0,z0]=at(t0),[x1,z1]=at(t1);
       bbox(Math.min(x0,x1)-0.03+off*uz,Math.max(x0,x1)+0.03+off*uz,yy,yy+0.06,Math.min(z0,z1)-0.03-off*ux,Math.max(z0,z1)+0.03-off*ux,M.black,P,{cast:false});}};
-  if(!gate){seg(0,L,0);}else{seg(0,gate[0],0);seg(gate[1],L,0);seg(gate[0]+0.12,gate[1]-0.12,0.1);
-    const [hx,hz]=at(gate[1]-0.5);bbox(hx-0.05,hx+0.05,y+H*0.55,y+H*0.7,hz-0.15,hz+0.15,M.metal,P);}
+  if(!gate){seg(0,L,0);}else{seg(0,gate[0],0);seg(gate[1],L,0);
+    // gate leaf hinged at gate[0], standing open 45° toward the yard side (left of the run direction)
+    const endH=gate[2]==='end', Lg=gate[1]-gate[0]-0.24, [hx,hz]=at(endH?gate[1]-0.12:gate[0]+0.12), leaf=new THREE.Group();   // gate[2]==='end' → hinge on the far post
+    leaf.position.set(hx,y,hz); leaf.rotation.y=Math.atan2(-uz,ux)+(endH?-3*Math.PI/4:-Math.PI/4); P.add(leaf);
+    const part=(x0,x1,y0,y1,z0,z1,m)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),m);me.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);me.castShadow=true;leaf.add(me);};
+    for(const xx of [0.05,Lg-0.05]) part(xx-0.05,xx+0.05,0.05,H-0.05,-0.05,0.05,M.black);
+    for(let k=0;k<9;k++){const yy=0.35+k*(H-0.45)/8;part(0,Lg,yy,yy+0.06,-0.03,0.03,M.black);}
+    part(Lg-0.5,Lg-0.4,H*0.55,H*0.7,-0.15,0.15,M.metal);}
   c.occ.add(Math.min(ax,bx)-0.3,Math.max(ax,bx)+0.3,Math.min(az,bz)-0.3,Math.max(az,bz)+0.3);}
 
 // ------------------------------------------------ OPTION 4 – modified sketch (Modifications/BackyardRenovationSketch_Modified.jpg)
@@ -938,7 +944,7 @@ function buildYard4(v5){
   c.occ.add(95.8,98.2,3.2,v5?FRONT:20.5); label(c.G,"3' hedge row",97,-2.6,11);
   evergreenVine(c,PERG_X0+0.15,1.75); evergreenVine(c,PERG_X0+PERG_D-0.15,1.75);
   // metal fence with gate between the entry walk and the lower patio (1.5' toward 19th Ave)
-  railFence(c,STAIR_TOP-0.15,2.45,PERG_X0-0.1,2.45,-7,3.6,[2.2,5.4]); railFence(c,STAIR_TOP-0.15,0.45,STAIR_TOP-0.15,2.45,-7,3.6);
+  railFence(c,STAIR_TOP-0.15,2.45,PERG_X0-0.1,2.45,-7,3.6,[2.2,5.4,'end']); railFence(c,STAIR_TOP-0.15,0.45,STAIR_TOP-0.15,2.45,-7,3.6);   // gate hinged on the pergola side; 90° return to the stoop
   // 6' fence along the 19th Ave edge of the upper + middle levels; 6' arborvitae hedge in front of the lower level
   wallFence(c,0,W1,0); wallFence(c,W1,W2,-3.5); fenceRun(c,-0.5,10.6,-0.5,FRONT+0.4,0.4);
   c.occ.add(0,W2,FZ-0.1,FRONT); c.occ.add(0,1,10,20);
