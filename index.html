@@ -54,6 +54,7 @@
     <button data-o="2">Option 3<small>Privacy screens</small></button>
     <button data-o="3">Option 4<small>Revised sketch</small></button>
     <button data-o="4">Option 5<small>Wall at prop. line</small></button>
+    <button data-o="5">Option 6<small>Opt 5 + 3' fence</small></button>
   </div>
   <div class="lbl">Camera</div>
   <div class="row" id="views">
@@ -81,7 +82,7 @@
   <div><b style="background:#c99a5b"></b>Existing pergola (cedar)</div>
   <div><b style="background:#8a4b1c"></b>#n = existing tree (removed trees omitted)</div>
 </div>
-<div id="help">Left-drag: orbit · Right-drag: pan · Scroll: zoom · Keys 1–5: switch option</div>
+<div id="help">Left-drag: orbit · Right-drag: pan · Scroll: zoom · Keys 1–6: switch option</div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -867,8 +868,8 @@ function buildOption2(){
   finishOption(c); c.G.userData.dims=c.dims; return c.G;
 }
 // black horizontal-bar metal fence (same as the stoop railing) with an optional gate [t0,t1] along the run
-function wallFence(c,x0,x1,elev,from=x0){for(let a=from;a<x1-0.01;a+=6){const b=Math.min(x1,a+6);if(b<=x0)continue;
-  fenceRun(c,Math.max(a,x0)+0.15,FRONT+0.4,b-0.15,FRONT+0.4,Math.max(elev,G(a))+0.35);}}
+function wallFence(c,x0,x1,elev,from=x0,H=6){for(let a=from;a<x1-0.01;a+=6){const b=Math.min(x1,a+6);if(b<=x0)continue;
+  fenceRun(c,Math.max(a,x0)+0.15,FRONT+0.4,b-0.15,FRONT+0.4,Math.max(elev,G(a))+0.35,H);}}
 function railFence(c,ax,az,bx,bz,y,H=3.6,gate=null){const P=c.G,L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L;
   const at=t=>[ax+ux*t,az+uz*t];
   const seg=(t0,t1,off)=>{const n=Math.max(1,Math.ceil((t1-t0)/5.5));
@@ -886,7 +887,7 @@ function railFence(c,ax,az,bx,bz,y,H=3.6,gate=null){const P=c.G,L=Math.hypot(bx-
   c.occ.add(Math.min(ax,bx)-0.3,Math.max(ax,bx)+0.3,Math.min(az,bz)-0.3,Math.max(az,bz)+0.3);}
 
 // ------------------------------------------------ OPTION 4 – modified sketch (Modifications/BackyardRenovationSketch_Modified.jpg)
-function buildYard4(v5){
+function buildYard4(v5,v6=false){
   const c=ctx(); rng=mulberry32(404);
   const TF=v5?FRONT-2.0:18.6, PZ=v5?FRONT-2.0:18.3;   // turf / upper-paver edge toward 19th Ave (wider in Option 5)
   const HZ=v5?FRONT-1.5:22.2, FZ=v5?FRONT-1.45:19.05;              // hedge line / grass row along the 19th Ave edge
@@ -940,16 +941,18 @@ function buildYard4(v5){
   vegoModular(c,85.7,91.7,17.5,19.5,-7); label(c.G,'Vego modular metal planter',88.7,-4.6,18.5);   // parallel to the first, staggered toward the house
   const FIGX=(TREES[9][0]+TREES[10][0])/2;   // fig sits in the hedge line, midway between #9 and #10
   decTree(c.fb,c.G,FIGX,hy(FIGX),HZ,0.8,true,['#5b3a6b','#6e4680','#4a2f58','#7d5592','#3f2a4d']); label(c.G,'New fig tree',FIGX,hy(FIGX)+3.7,HZ,'tree');
-  for(let z=3.4;z<(v5?FRONT-2.6:18.2);z+=2.2) hedgeBlock(c.fb,96.0,98.0,z,Math.min(z+2.3,v5?FRONT-0.2:20.4),-7,3);
-  c.occ.add(95.8,98.2,3.2,v5?FRONT:20.5); label(c.G,"3' hedge row",97,-2.6,11);
+  if(v6){ fenceRun(c,97.6,3.4,97.6,FRONT,-7,3); c.occ.add(97.2,98,3.2,FRONT); label(c.G,"3' fence",97.6,-2.6,11); }
+  else { for(let z=3.4;z<(v5?FRONT-2.6:18.2);z+=2.2) hedgeBlock(c.fb,96.0,98.0,z,Math.min(z+2.3,v5?FRONT-0.2:20.4),-7,3);
+    c.occ.add(95.8,98.2,3.2,v5?FRONT:20.5); label(c.G,"3' hedge row",97,-2.6,11); }
   evergreenVine(c,PERG_X0+0.15,1.75); evergreenVine(c,PERG_X0+PERG_D-0.15,1.75);
   // metal fence with gate between the entry walk and the lower patio (1.5' toward 19th Ave)
   railFence(c,STAIR_TOP-0.15,2.45,PERG_X0-0.1,2.45,-7,3.6,[2.2,5.4,'end']); railFence(c,STAIR_TOP-0.15,0.45,STAIR_TOP-0.15,2.45,-7,3.6);   // gate hinged on the pergola side; 90° return to the stoop
   // 6' fence along the 19th Ave edge of the upper + middle levels; 6' arborvitae hedge in front of the lower level
   wallFence(c,0,W1,0); wallFence(c,W1,W2,-3.5); fenceRun(c,-0.5,10.6,-0.5,FRONT+0.4,0.4);
   c.occ.add(0,W2,FZ-0.1,FRONT); c.occ.add(0,1,10,20);
-  for(let x=W2+1.6;x<98.2;x+=2.4) if(Math.abs(x-FIGX)>2.2&&!(v5&&Math.abs(x-TREES[10][0])<1.8)) arborvitae(c.fb,x+R(-0.1,0.1),hy(x),HZ+R(-0.1,0.1),R(5.8,6.3),0.72);
-  label(c.G,"6' arborvitae hedge",90,v5?-0.4:0.6,HZ);
+  if(v6){ wallFence(c,W2,99,-7,W2,3); label(c.G,"3' fence",90,-2.8,FRONT+0.4); }
+  else { for(let x=W2+1.6;x<98.2;x+=2.4) if(Math.abs(x-FIGX)>2.2&&!(v5&&Math.abs(x-TREES[10][0])<1.8)) arborvitae(c.fb,x+R(-0.1,0.1),hy(x),HZ+R(-0.1,0.1),R(5.8,6.3),0.72);
+    label(c.G,"6' arborvitae hedge",90,v5?-0.4:0.6,HZ); }
   pathLight(c,W1-1.4,0,11.4); pathLight(c,TN-0.4,-3.5,10.6); pathLight(c,W2+4.6,-7,10.6); pathLight(c,94.5,-7,14.8);
   if(!v5) existingTree(c.G,c.fb,c.occ,4);
   else {
@@ -971,6 +974,7 @@ function buildYard4(v5){
 }
 function buildOption4(){ return buildYard4(false); }
 function buildOption5(){ FRONT=PL_Z-0.9; const g=buildYard4(true); FRONT=FRONT0; return g; }
+function buildOption6(){ FRONT=PL_Z-0.9; const g=buildYard4(true,true); FRONT=FRONT0; return g; }
 // ------------------------------------------------ OPTION 3 – laser-cut screens
 function buildOption3(){
   const c=ctx(); rng=mulberry32(303);
@@ -1019,7 +1023,7 @@ const facadeDims=new THREE.Group(); facadeDims.visible=false; scene.add(facadeDi
 HOUSE_FACE.forEach(([a,b,j],i)=>{const z=j+0.14+0.35, y=(a<43.8?3.2:(a<61?-1.2:-4.4));
   dimLine(facadeDims,a,z,b,z,y,`Facade ${'ABCDE'[i]}: ${ftin(b-a)}  (out ${ftin(j)})`);});
 sfb.build(shared); stfb.build(stripG);
-const options=[buildOption1(),buildOption2(),buildOption3(),buildOption4(),buildOption5()];
+const options=[buildOption1(),buildOption2(),buildOption3(),buildOption4(),buildOption5(),buildOption6()];
 
 const DESC=[
  `<b>Option 1 – Arborvitae hedge for privacy</b><ul>
@@ -1048,7 +1052,11 @@ const DESC=[
  `<b>Option 5 – Option 4 with the wall at the property line</b><ul>
   <li>Same layout as Option 4, but the 19th Ave retaining wall (with the fence on top) moves out to just inside the property line, about 3' further out</li>
   <li>Existing trees #1, #3, #4, #5, #6, #7, #9 and #10 stay where they are, now inside the fence in planting strips on each level</li>
-  <li>6' arborvitae hedge and fig tree move inside the wall along the lower level; strip outside the wall is planted to the sidewalk</li></ul>`
+  <li>6' arborvitae hedge and fig tree move inside the wall along the lower level; strip outside the wall is planted to the sidewalk</li></ul>`,
+ `<b>Option 6 – Option 5 with a 3' fence instead of hedges</b><ul>
+  <li>Same as Option 5 (retaining wall and 6' fence at the property line on the upper and middle levels)</li>
+  <li>Lower level: the 6' arborvitae hedge along 19th Ave is replaced by a 3' fence on top of the retaining wall</li>
+  <li>The 3' hedge row along Market St is replaced by a 3' fence</li></ul>`
 ];
 
 // ---------- lighting / sky
@@ -1080,7 +1088,7 @@ function setDusk(on){duskOn=on;
 
 // ---------- UI
 let cur=0, labelsOn=true;
-function setOption(i){cur=i;options.forEach((g,k)=>g.visible=k===i);stripG.visible=(i!==4);document.querySelectorAll('#opts button').forEach(b=>b.classList.toggle('on',+b.dataset.o===i));document.getElementById('desc').innerHTML=DESC[i];refreshLabels();}
+function setOption(i){cur=i;options.forEach((g,k)=>g.visible=k===i);stripG.visible=(i<4);document.querySelectorAll('#opts button').forEach(b=>b.classList.toggle('on',+b.dataset.o===i));document.getElementById('desc').innerHTML=DESC[i];refreshLabels();}
 let dimsOn=false;
 function refreshDims(){facadeDims.visible=dimsOn;options.forEach((g,k)=>{const d=g.userData.dims;if(d)d.visible=dimsOn&&k===cur;});for(const o of dimLabels){let p=o.parent;o.visible=dimsOn&&(p===facadeDims||p.parent===options[cur]);}}
 function refreshLabels(){refreshDims();if(typeof propLine!=='undefined'&&propLine.userData.label)propLine.userData.label.visible=labelsOn&&propLine.visible;for(const {o,group} of allLabels){o.visible=labelsOn&&(group===shared||(group===stripG&&stripG.visible)||group===options[cur])&&(!o.userData.corn||cornOn);}}
@@ -1109,7 +1117,7 @@ document.getElementById('chkProp').onchange=e=>setProp(e.target.checked);
 function setCorn(on){cornOn=on;cornGroups.forEach(g=>g.visible=on);document.getElementById('chkCorn').checked=on;refreshLabels();}
 document.getElementById('chkCorn').onchange=e=>setCorn(e.target.checked);
 document.getElementById('chkDusk').onchange=e=>setDusk(e.target.checked);
-addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='5')setOption(+e.key-1);});
+addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='6')setOption(+e.key-1);});
 function fitFov(){camera.fov=innerWidth<innerHeight?80:50;}   // wider view in portrait (phones)
 addEventListener('resize',()=>{fitFov();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);labelRenderer.setSize(innerWidth,innerHeight);});
 
@@ -1122,7 +1130,7 @@ if(hp.has('noprop'))setProp(false);
 if(hp.has('dims')){dimsOn=true;document.getElementById('chkDims').checked=true;}
 if(hp.has('dusk')){document.getElementById('chkDusk').checked=true;setDusk(true);}
 if(hp.has('noui'))for(const id of ['panel','legend','help'])document.getElementById(id).style.display='none';
-setOption(clamp(+(hp.get('o')||1)-1,0,4)); setView(hp.get('v')||'aerial',true);
+setOption(clamp(+(hp.get('o')||1)-1,0,5)); setView(hp.get('v')||'aerial',true);
 if(hp.has('cam')){const v=hp.get('cam').split(',').map(Number);camera.position.set(v[0],v[1],v[2]);controls.target.set(v[3],v[4],v[5]);}
 document.getElementById('loading').remove();
 
